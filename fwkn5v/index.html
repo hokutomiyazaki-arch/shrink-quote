@@ -1,6 +1,72 @@
 <!DOCTYPE html>
 <html lang="ja">
-<head>
+<head><!-- fnt-gate:start --><script data-app="shrink-quote">
+(function () {
+  'use strict';
+  var CHECK = 'https://bodydiscovery.jp/wp-json/fnt-app/v1/check';
+  var APP = document.currentScript.getAttribute('data-app');
+  var GRACE = 14 * 24 * 60 * 60 * 1000;
+  var course = 'https://bodydiscovery.jp/community/course/original-app/';
+  var codePage = 'https://bodydiscovery.jp/fnt-app-code/';
+  var overlay, sequence = 0;
+  function read(key) {
+    try { var value = localStorage.getItem(key); if (value !== null) return value; } catch (e) {}
+    try { var parts = document.cookie.split('; '); for (var i = 0; i < parts.length; i++) if (parts[i].indexOf(key + '=') === 0) return decodeURIComponent(parts[i].slice(key.length + 1)); } catch (e) {}
+    return '';
+  }
+  function write(key, value) {
+    try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (e) {}
+    try { document.cookie = key + '=' + encodeURIComponent(value) + '; path=/; max-age=' + (value ? 31536000 : 0) + '; SameSite=Lax; Secure'; } catch (e) {}
+  }
+  function fresh() { var t = Number(read('fnt_gate_ok_at')); return t > 0 && t <= Date.now() && Date.now() - t <= GRACE; }
+  function hide() { document.documentElement.style.setProperty('visibility', 'hidden', 'important'); }
+  function show() { document.documentElement.style.removeProperty('visibility'); if (overlay) overlay.remove(); overlay = null; }
+  function element(tag, text, style) { var e = document.createElement(tag); e.textContent = text; e.setAttribute('style', style); return e; }
+  function panel(mode, error) {
+    hide(); if (overlay) overlay.remove();
+    overlay = document.createElement('div');
+    overlay.setAttribute('style', 'visibility:visible!important;position:fixed!important;inset:0!important;z-index:2147483647!important;background:#fff!important;color:#222!important;overflow:auto!important;font:18px/1.6 sans-serif!important;padding:24px!important;box-sizing:border-box!important;text-align:left!important;');
+    document.documentElement.appendChild(overlay);
+    var box = document.createElement('div'); box.setAttribute('style', 'visibility:visible!important;max-width:42rem!important;margin:2rem auto!important;'); overlay.appendChild(box);
+    function add(tag, text) { var e = element(tag, text, 'visibility:visible!important;color:#222!important;font:inherit!important;margin:1em 0!important;'); box.appendChild(e); return e; }
+    function button(text, fn) { var e = add('button', text); e.setAttribute('style', 'visibility:visible!important;display:inline-block!important;background:#155e75!important;color:white!important;font:inherit!important;padding:.6em 1em!important;border:0!important;border-radius:4px!important;cursor:pointer!important;'); e.type = 'button'; e.onclick = fn; return e; }
+    if (mode === 'checking') { add('p', '確認しています…'); return; }
+    var heading = add('h1', 'このアプリは FNTニューロコミュニティ会員専用です'); heading.style.setProperty('font-size', '1.4em', 'important');
+    if (mode === 'offline') { add('p', '電波のある所で、一度開き直してください。'); button('もう一度ためす', function () { check(false); }); return; }
+    if (mode === 'no_code') {
+      add('p', 'コミュニティのコース「オリジナルアプリ」のレッスンから開いてください。');
+      var link = add('a', 'コミュニティを開く'); link.href = course; link.style.setProperty('color', '#155e75', 'important');
+      add('p', 'ホーム画面に追加したアプリでこの画面が出たときは、会員コードを入れると使えます。');
+    } else add('p', 'このアカウントでは、いまはご利用いただけません。');
+    var input = document.createElement('input'); input.type = 'text'; input.placeholder = '会員コードを入れてください'; input.setAttribute('aria-label', '会員コード'); input.setAttribute('style', 'visibility:visible!important;display:block!important;box-sizing:border-box!important;width:100%!important;max-width:24em!important;color:#222!important;background:white!important;font:inherit!important;padding:.6em!important;border:1px solid #777!important;'); box.appendChild(input);
+    button('使う', function () { write('fnt_gate_code', input.value.trim()); write('fnt_gate_ok_at', ''); if (!input.value.trim()) { panel('no_code', true); return; } check(true); });
+    if (error) { var msg = add('p', 'コードが違います'); msg.setAttribute('role', 'alert'); }
+    var codeLink = add('a', '会員コードを確かめる'); codeLink.href = codePage; codeLink.style.setProperty('display', 'block', 'important'); codeLink.style.setProperty('color', '#155e75', 'important');
+  }
+  function check(manual) {
+    var code = read('fnt_gate_code'), id = ++sequence;
+    if (!code) { panel('no_code', manual); return; }
+    if (!fresh()) panel('checking');
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer;
+    var timeout = new Promise(function (_, reject) { timer = setTimeout(function () { if (controller) controller.abort(); reject(new Error('timeout')); }, 8000); });
+    var options = {cache:'no-store', credentials:'omit'}; if (controller) options.signal = controller.signal;
+    Promise.race([fetch(CHECK + '?c=' + encodeURIComponent(code) + '&app=' + encodeURIComponent(APP), options).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }), timeout]).then(function (data) {
+      if (id !== sequence) return;
+      if (data.ok === true) { write('fnt_gate_ok_at', String(Date.now())); show(); }
+      else if (data.ok === false) { write('fnt_gate_code', ''); write('fnt_gate_ok_at', ''); panel(data.reason === 'not_member' ? 'revoked' : 'no_code', manual && data.reason !== 'not_member'); }
+      else throw new Error('response');
+    }).catch(function () { if (id === sequence && !fresh()) panel('offline'); }).then(function () { clearTimeout(timer); });
+  }
+  var hash = location.hash.slice(1).split('&');
+  var kept = [], found = '';
+  hash.forEach(function (part) { if (part.indexOf('fntpass=') === 0) { try { found = decodeURIComponent(part.slice(8)); } catch (e) {} } else if (part) kept.push(part); });
+  if (found) { write('fnt_gate_code', found); write('fnt_gate_ok_at', ''); }
+  if (hash.length !== kept.length) { try { history.replaceState(null, '', location.pathname + location.search + (kept.length ? '#' + kept.join('&') : '')); } catch (e) {} }
+  check(false);
+}());
+
+</script><!-- fnt-gate:end -->
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0f18" />
