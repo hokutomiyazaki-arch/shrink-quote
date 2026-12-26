@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f18" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="縮む名言" />
+<meta name="description" content="名言が最小サイズまで縮んでは戻り、画面の中を上下左右・斜めに動き回る視覚トレーニング。最小サイズ・速さ・動きを選べます。Functional Neuro Training。" />
+<title>縮む名言 ─ 視覚トレーニング / Functional Neuro Training</title>
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hokutomiyazaki-arch.github.io/shrink-quote/fwkn5v/">
+<meta property="og:title" content="縮む名言 ─ 視覚トレーニング">
+<meta property="og:description" content="名言が最小サイズまで縮んでは戻り、画面の中を上下左右・斜めに動き回る視覚トレーニング。">
+<meta property="og:image" content="https://hokutomiyazaki-arch.github.io/shrink-quote/fwkn5v/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://hokutomiyazaki-arch.github.io/shrink-quote/fwkn5v/og.jpg">
+
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+
+<style>
+  /* ===== 配色：ユニバーサルデザイン（高コントラスト・FNT共通の暗い地） ===== */
+  :root{
+    --bg0:#0b0f18; --bg1:#121a2a; --bg2:#1b2644;
+    --accent:#9fb0ff; --accent2:#6f86f0; --accentInk:#0b1024;
+    --ink:#f1f4fb; --muted:#a9b3c9; --line:rgba(255,255,255,.13);
+    --card:rgba(255,255,255,.07); --danger:#ffb4a8;
+    --round:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;
+    --mincho:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    color-scheme:dark;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ overflow:hidden; max-width:100%; height:100%; }
+  body{
+    font-family:var(--round); font-weight:700; color:var(--ink); line-height:1.7;
+    background:var(--bg0); overscroll-behavior:none; -webkit-font-smoothing:antialiased;
+    touch-action:none;
+  }
+  .scroll, .scroll *{ touch-action:auto !important; }
+  [hidden]{ display:none !important; }
+  button,input{ font-family:inherit; font-weight:700; color:inherit; }
+  button{ cursor:pointer; border:none; }
+  a{ color:var(--accent); }
+  :focus-visible{ outline:3px solid var(--accent); outline-offset:3px; border-radius:8px; }
+
+  /* ===== S0 スプラッシュ（起動時だけ／AudioContext unlock） ===== */
+  #splash{
+    position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:32px;
+    background:radial-gradient(120% 90% at 50% 20%, var(--bg2) 0%, var(--bg1) 45%, var(--bg0) 100%);
+    transition:opacity .45s ease, visibility .45s ease;
+  }
+  #splash.hide{ opacity:0; visibility:hidden; pointer-events:none; }
+  #splash img{ width:132px; height:132px; margin-bottom:22px; border-radius:26px; }
+  #splash .fnt{ font-size:13px; letter-spacing:.24em; color:var(--muted); margin-bottom:14px; }
+  #splash h1{ font-size:30px; font-weight:800; color:var(--accent); margin-bottom:10px; }
+  #splash .lead{ font-size:14px; color:var(--muted); margin-bottom:26px; }
+  /* 縮んでは戻る言葉（アプリの動きの予告） */
+  #splash .demo{ height:56px; display:flex; align-items:center; justify-content:center; margin-bottom:22px; }
+  #splash .demo span{ font-size:34px; font-weight:800; color:var(--ink); animation:demo 3.2s ease-in-out infinite; }
+  @keyframes demo{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(.22); } }
+  #splash .tapstart{
+    min-height:52px; padding:14px 34px; border-radius:16px; font-size:17px; font-weight:800;
+    color:var(--accentInk); background:linear-gradient(180deg,var(--accent),var(--accent2));
+    animation:breathe 2.4s ease-in-out infinite;
+  }
+  #splash .copy{ position:absolute; bottom:calc(20px + env(safe-area-inset-bottom)); font-size:11px; color:var(--muted); }
+  @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+  #splash .audioNote{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:22px; }
+  #splash .audioNote .note{ font-size:12px; color:var(--muted); }
+  .muteToggle{
+    min-height:40px; padding:8px 20px; border-radius:14px; font-size:13px; font-weight:700;
+    color:var(--accent); background:var(--card); border:1px solid var(--line);
+    display:inline-flex; align-items:center; gap:6px; transition:all .2s ease;
+  }
+  .muteToggle.off{ color:var(--muted); opacity:.85; }
+
+  /* ===== 本体：言葉が動く面（画面全面） ===== */
+  #stage{
+    position:fixed; inset:0; overflow:hidden;
+    background:var(--stage-bg); color:var(--stage-ink);
+    --stage-bg:#07090d; --stage-ink:#f3f4f6; --stage-sub:#8c93a0;
+  }
+  #stage[data-stage="paper"]{ --stage-bg:#ffffff; --stage-ink:#101010; --stage-sub:#6b6b6b; }
+  #stage[data-stage="kinari"]{ --stage-bg:#f3eedd; --stage-ink:#1e1b16; --stage-sub:#6e6656; }
+
+  .target{
+    position:absolute; left:0; top:0; text-align:center; line-height:1.35; font-weight:700;
+    word-break:auto-phrase; line-break:strict; overflow-wrap:anywhere; text-wrap:balance;
+    font-family:var(--round);
+  }
+  .target.mincho{ font-family:var(--mincho); font-weight:600; }
+  .target p{ margin:0; }
+  /* 🔴 最大サイズで決まった改行を、縮んでも保つ。1行ずつ折り返し禁止で並べる */
+  .target .ln{ display:block; white-space:nowrap; }
+  .target .author{ margin-top:.5em; font-size:.42em; color:var(--stage-sub); letter-spacing:.04em; font-weight:500; }
+
+  header{
+    position:fixed; left:0; right:0; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
+    padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 6px calc(14px + env(safe-area-inset-left));
+    pointer-events:none; transition:opacity .3s;
+  }
+  header > *{ pointer-events:auto; }
+  .logo{ display:flex; align-items:center; gap:10px; padding:4px 12px 4px 4px; border-radius:14px; background:rgba(11,15,24,.72); }
+  .logo img{ width:34px; height:34px; }
+  .logo b{ font-size:15px; font-weight:800; letter-spacing:.02em; color:var(--ink); }
+  .menuBtn{ width:46px; height:46px; border-radius:12px; background:rgba(11,15,24,.72); color:var(--ink);
+    font-size:22px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
+
+  .hud{
+    position:fixed; z-index:15; left:calc(14px + env(safe-area-inset-left)); top:calc(66px + env(safe-area-inset-top));
+    display:flex; gap:6px; flex-wrap:wrap; font-family:var(--mono); font-size:12px; font-weight:500;
+    color:var(--stage-sub); font-variant-numeric:tabular-nums; pointer-events:none; transition:opacity .3s;
+  }
+  .hud span{ padding:3px 8px; border-radius:6px; border:1px solid color-mix(in srgb, var(--stage-sub) 30%, transparent);
+    background:color-mix(in srgb, var(--stage-bg) 80%, transparent); }
+  .hud b{ color:var(--stage-ink); font-weight:600; }
+
+  .controls{
+    position:fixed; z-index:20; left:50%; transform:translateX(-50%);
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    display:flex; gap:8px; padding:7px; border-radius:16px; flex-wrap:wrap; justify-content:center;
+    background:rgba(18,26,42,.94); border:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.4);
+    max-width:calc(100% - 24px); transition:opacity .3s;
+  }
+  .btn{ min-height:46px; padding:10px 16px; border-radius:12px; font-size:15px; background:var(--card);
+    color:var(--ink); border:1px solid var(--line); white-space:nowrap; }
+  .btn.primary{ min-width:112px; color:var(--accentInk); border-color:transparent;
+    background:linear-gradient(180deg,var(--accent),var(--accent2)); font-weight:800; }
+  .btn kbd{ font-family:var(--mono); font-size:10px; opacity:.6; margin-left:6px; font-weight:500; }
+  @media (max-width:560px){ .btn kbd{ display:none; } .btn{ padding:10px 13px; } }
+
+  body.idle header, body.idle .hud, body.idle .controls{ opacity:0; pointer-events:none; }
+  body.idle header > *{ pointer-events:none; }
+  body.idle{ cursor:none; }
+
+  /* ===== プログラムの案内カード（右目で見る・左目を隠す…） ===== */
+  .progCard{ position:fixed; z-index:40; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(92vw,520px); padding:26px 22px 22px; border-radius:22px; text-align:center;
+    background:rgba(18,26,42,.97); border:1px solid var(--line); box-shadow:0 20px 60px rgba(0,0,0,.55); color:var(--ink); }
+  .progCard .step{ font-size:12px; letter-spacing:.18em; color:var(--muted); }
+  .progCard .eyes{ display:flex; justify-content:center; gap:28px; margin:18px 0 14px; }
+  .progCard .eye{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .progCard .eye .ic{ position:relative; width:92px; height:58px; border-radius:50%;
+    border:4px solid var(--accent); display:flex; align-items:center; justify-content:center; }
+  .progCard .eye .ic::after{ content:""; width:24px; height:24px; border-radius:50%; background:var(--accent); }
+  .progCard .eye.cover .ic{ border-color:var(--muted); background:rgba(255,255,255,.08); }
+  .progCard .eye.cover .ic::after{ content:"✋"; width:auto; height:auto; background:none; font-size:34px; line-height:1; }
+  .progCard .eye b{ font-size:15px; }
+  .progCard .eye small{ font-size:13px; font-weight:800; padding:2px 12px; border-radius:999px; }
+  .progCard .eye.open small{ background:var(--accent); color:var(--accentInk); }
+  .progCard .eye.cover small{ background:rgba(255,255,255,.12); color:var(--ink); }
+  .progCard h3{ font-size:clamp(24px,6vw,32px); font-weight:800; color:var(--accent); line-height:1.4; }
+  .progCard .sub{ font-size:16px; margin-top:6px; min-height:1.7em; }
+  .progCard .count{ font-family:var(--mono); font-size:44px; font-weight:600; margin-top:10px; font-variant-numeric:tabular-nums; }
+  .progCard .count:empty{ display:none; }
+  .progCard .close{ margin-top:16px; }
+  .hud .prog{ border-color:var(--accent); }
+  .btn.mode[aria-pressed="true"]{ border-color:var(--accent); color:var(--accent); }
+
+  /* ===== サイドメニュー（右から。モーダルにしない） ===== */
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,.35); opacity:0; visibility:hidden;
+    transition:opacity .3s ease, visibility .3s ease; z-index:80; }
+  .overlay.open{ opacity:1; visibility:visible; }
+  .side{ position:fixed; top:0; right:0; height:100%; width:min(88%,360px); z-index:90;
+    background:var(--bg1); border-left:1px solid var(--line); transform:translateX(100%);
+    transition:transform .3s ease; display:flex; flex-direction:column;
+    padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+    overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .side.open{ transform:translateX(0); }
+  .side .top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .side .top b{ font-size:16px; font-weight:800; }
+  .side .closeBtn{ width:44px; height:44px; border-radius:12px; background:var(--card); color:var(--ink); font-size:20px; }
+  .side h4{ font-size:12px; letter-spacing:.14em; color:var(--accent); margin:20px 0 10px; }
+  .side .group{ display:flex; flex-direction:column; gap:12px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .field label, .field .label{ font-size:14px; }
+  .field output{ font-family:var(--mono); font-size:12.5px; font-variant-numeric:tabular-nums; color:var(--accent); }
+  .hint{ font-size:12px; color:var(--muted); line-height:1.7; font-weight:500; }
+  input[type=range]{ width:100%; min-width:0; accent-color:var(--accent); height:30px; }
+  input[type=range]:disabled{ opacity:.4; }
+
+  .seg{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; padding:4px; border-radius:12px;
+    background:rgba(0,0,0,.25); border:1px solid var(--line); }
+  .seg label{ position:relative; cursor:pointer; min-width:0; }
+  .seg input{ position:absolute; opacity:0; inset:0; cursor:pointer; margin:0; }
+  .seg span{ display:block; text-align:center; padding:7px 4px; border-radius:9px; font-size:13px; color:var(--muted); }
+  .seg input:checked + span{ background:var(--accent); color:var(--accentInk); font-weight:800; }
+  .seg input:focus-visible + span{ outline:2px solid var(--accent); outline-offset:1px; }
+  .seg input:disabled + span{ opacity:.4; }
+
+  .bgmPick{ display:flex; flex-wrap:wrap; gap:6px; }
+  .bgmPick button{ padding:7px 12px; border-radius:10px; font-size:13px; background:var(--card);
+    border:1px solid var(--line); color:var(--ink); }
+  .bgmPick button.on{ background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+  #bgmMsg:empty{ display:none; }
+  #bgmMsg.ng{ color:var(--danger); }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{ padding:4px 11px; border-radius:999px; font-family:var(--mono); font-size:12.5px; font-weight:500;
+    background:var(--card); border:1px solid var(--line); color:var(--ink); }
+  .chip.cat{ font-family:var(--round); font-weight:700; font-size:12.5px; }
+  .chip[aria-pressed="true"]{ background:var(--accent); color:var(--accentInk); border-color:var(--accent); }
+
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:12px 14px; border-radius:14px; background:var(--card); border:1px solid var(--line); }
+  .toggle-row span{ font-size:14px; line-height:1.5; }
+  .toggle-row.disabled{ opacity:.45; }
+  .switch{ position:relative; width:54px; height:30px; flex:none; }
+  .switch input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .switch .slider{ position:absolute; inset:0; background:var(--line); border-radius:30px; transition:.2s; }
+  .switch .slider::before{ content:""; position:absolute; width:24px; height:24px; left:3px; top:3px;
+    background:#fff; border-radius:50%; transition:.2s; }
+  .switch input:checked + .slider{ background:var(--accent2); }
+  .switch input:checked + .slider::before{ transform:translateX(24px); }
+  .switch input:focus-visible + .slider{ outline:3px solid var(--accent); outline-offset:2px; }
+
+  .keys{ display:grid; grid-template-columns:auto 1fr; gap:6px 10px; font-size:12.5px; color:var(--muted); font-weight:500; }
+  .keys kbd{ font-family:var(--mono); background:var(--card); border:1px solid var(--line); border-radius:5px;
+    padding:0 7px; color:var(--ink); text-align:center; }
+  .side .why{ margin-top:10px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+  .side .why summary{ cursor:pointer; padding:12px 14px; font-size:14px; font-weight:800; color:var(--accent); list-style:none; }
+  .side .why summary::-webkit-details-marker{ display:none; }
+  .side .why summary::after{ content:"＋"; float:right; color:var(--muted); }
+  .side .why[open] summary::after{ content:"－"; }
+  .side .whybox{ padding:0 14px 14px; font-size:13px; color:var(--ink); line-height:1.95; font-weight:500; display:flex; flex-direction:column; gap:10px; }
+  .side .whybox sup{ color:var(--accent); font-size:10px; }
+  .side .whybox .note{ color:var(--muted); }
+  .side .whybox .key{ padding:10px 12px; border-radius:10px; background:rgba(159,176,255,.12); border:1px solid rgba(159,176,255,.35); }
+  .side .whybox .key b{ color:var(--accent); }
+  .side .whybox .refs{ padding-left:18px; font-size:11px; color:var(--muted); line-height:1.7; }
+  .side .whybox .refs a{ word-break:break-all; }
+  .side .guide{ font-size:13px; color:var(--muted); line-height:1.9; font-weight:500; }
+  .side .guide ol{ padding-left:20px; }
+  .side .med{ font-size:12px; color:var(--muted); line-height:1.8; font-weight:500; }
+  .side .learn{ margin-top:auto; padding-top:22px; }
+  .side .learn a{ font-size:14px; text-decoration:none; display:block; padding:12px 0; word-break:break-all; }
+  .side .side-copy{ display:block; font-size:10.5px; letter-spacing:.1em; color:var(--muted); opacity:.7; margin-top:10px; }
+
+  /* 音声ロック警告バナー */
+  .lockbar{ position:fixed; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); max-width:456px; margin:0 auto;
+    background:rgba(40,22,22,.96); border:1px solid var(--danger); color:var(--ink); font-size:12.5px; line-height:1.6;
+    padding:10px 14px; border-radius:12px; z-index:1100; opacity:0; visibility:hidden; transition:opacity .3s ease, visibility .3s ease; }
+  .lockbar.show{ opacity:1; visibility:visible; }
+
+  @media (prefers-reduced-motion: reduce){
+    #splash .tapstart, #splash .demo span{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ S0 スプラッシュ（起動時だけ／AudioContext unlock） ============ -->
+<div id="splash" role="dialog" aria-label="縮む名言を開始">
+  <img src="FNT512.png" alt="FNT ロゴ" />
+  <div class="fnt">FUNCTIONAL NEURO TRAINING</div>
+  <h1>縮む名言</h1>
+  <p class="lead">小さくなる言葉を、最後まで目で追う。</p>
+  <div class="demo" aria-hidden="true"><span>継続は力なり</span></div>
+  <button class="tapstart" id="tapStart" type="button">タップで開始</button>
+  <div class="audioNote">
+    <span class="note">🔊 縮むと高く、大きくなると低くなる音が鳴ります</span>
+    <button class="muteToggle" id="muteToggle" type="button" aria-pressed="false">🔊 音オン</button>
+  </div>
+  <button class="muteToggle" id="whyOpen" type="button" style="margin-top:14px;">なぜ効くの？</button>
+  <div class="copy">© Functional Neuro Training / Legrandchariot</div>
+</div>
+
+<!-- ============ 本体 ============ -->
+<main id="stage" data-stage="night" aria-label="トレーニング画面">
+  <div class="target" id="target" aria-live="polite">
+    <p class="quote" id="quote"></p>
+    <p class="author" id="author"></p>
+  </div>
+</main>
+
+<header>
+  <div class="logo"><img src="FNT512-transparent.png" alt="" /><b>縮む名言</b></div>
+  <button class="menuBtn" id="menuBtn" type="button" aria-label="メニューを開く" aria-haspopup="true">☰</button>
+</header>
+
+<div class="progCard" id="progCard" role="status" aria-live="assertive" hidden>
+  <div class="step" id="pcStep"></div>
+  <div class="eyes" id="pcEyes">
+    <div class="eye open" id="eyeL"><span class="ic"></span><b>左目</b><small id="eyeLs">見る</small></div>
+    <div class="eye open" id="eyeR"><span class="ic"></span><b>右目</b><small id="eyeRs">見る</small></div>
+  </div>
+  <h3 id="pcTitle"></h3>
+  <p class="sub" id="pcSub"></p>
+  <div class="count" id="pcCount"></div>
+  <button class="btn primary close" id="pcClose" type="button" hidden>閉じる</button>
+</div>
+
+<div class="hud" aria-hidden="true">
+  <span>文字 <b id="hudSize">72.0</b>px</span>
+  <span>最小 <b id="hudMin">8</b>px</span>
+  <span><b id="hudCycles">0</b> 回</span>
+  <span><b id="hudTime">00:00</b></span>
+  <span class="prog" id="hudProg" hidden></span>
+</div>
+
+<div class="controls" id="controls">
+  <button class="btn primary" id="playBtn" type="button"><span id="playLabel">スタート</span><kbd>Space</kbd></button>
+  <button class="btn mode" id="modeBtn" type="button" aria-pressed="false">片目プログラム</button>
+  <button class="btn" id="nextBtn" type="button">次の言葉<kbd>N</kbd></button>
+  <button class="btn" id="fsBtn" type="button">全画面<kbd>F</kbd></button>
+</div>
+
+<!-- ============ サイドメニュー（設定） ============ -->
+<div class="overlay" id="overlay"></div>
+<nav class="side scroll" id="side" aria-label="メニュー" aria-hidden="true">
+  <div class="top"><b>メニュー</b><button class="closeBtn" id="closeMenu" type="button" aria-label="メニューを閉じる">×</button></div>
+
+  <details class="why" id="why">
+    <summary>なぜ効くの？（神経科学）</summary>
+    <div class="whybox">
+      <p>小さな文字を読むとき、私たちは網膜のまん中にある「中心窩（ちゅうしんか）」で文字をとらえています。中心窩は光を感じる細胞（錐体）がもっとも密に並び、脳の視覚野でも広い面積が割り当てられている、細かい形を見分けるための場所です<sup>[3]</sup>。</p>
+      <p>大人の脳にも、見分けにくい細かいものを見分ける練習をくり返すと、その処理が上達する性質があります。これを「知覚学習」と呼びます<sup>[2]</sup>。老眼が始まった50歳前後の人を対象にした研究では、約3か月の訓練のあと、近くの小さな文字の見分けと、小さな文字を読む速さが上がりました。このとき、目のピントを合わせる力は変わっていませんでした。変わったのは目のレンズではなく、脳の処理だと考えられています<sup>[1]</sup>。</p>
+      <p>この研究で使われたのは、ふちをぼかした小さな縞模様（ガボールパッチ）の薄いものが見えるかを当てる課題です。縞と、ふだん読んでいる文字は、別のものに見えます。ですが、文字を見分けるときも、縞を見分けるときと同じ「細かさごとの通り道（チャンネル）」が使われていることが分かっています<sup>[4]</sup>。そこで「縮む名言」では、研究の縞のかわりに日常の文字を使い、読めるぎりぎりに近い大きさまで縮めて、動き回る文字を最後まで目で追って読むことで、この「細かい形を見分ける処理」を使い続けるように作っています。メニューの「大きくなるほど文字を薄くする」をオンにすると、大きいときは薄さで、小さいときは細かさで見分けにくくなり、研究の課題と同じく、薄さ（コントラスト）の見分けも加わります。</p>
+      <p>練習の効果は、課題によっては練習した目や視野の場所に限られるという報告もあります<sup>[2]</sup>。そのため片目プログラムでは、右目・左目それぞれで行います。</p>
+      <p class="note">ただし、研究の課題は1回30分ほどを何十回もくり返すものでした。また、動く縞を目で追う課題（OKN）とは別のものです。このアプリそのものを使った研究はまだありません。効果には個人差があり、視力の回復や老眼の改善を約束するものではありません。</p>
+      <p class="key"><b>いちばん大切なのは、アセスメントとリアセスメントです。</b>始める前に今の見え方（視力）を確かめておき、終わったあとに同じ方法でもう一度確かめてください。見え方が変わった、目がスッキリしたような感覚があれば、「縮む名言」はあなたにとって有用なアプリです。1日1回から、目を使う作業のあとに行うなど、続けることをおすすめします。</p>
+      <ol class="refs">
+        <li>Polat U, et al. Training the brain to overcome the effect of aging on the human eye. <i>Sci Rep</i>. 2012;2:278. <a href="https://doi.org/10.1038/srep00278" target="_blank" rel="noopener">doi:10.1038/srep00278</a></li>
+        <li>Karni A, Sagi D. Where practice makes perfect in texture discrimination: evidence for primary visual cortex plasticity. <i>Proc Natl Acad Sci U S A</i>. 1991;88(11):4966-70. <a href="https://doi.org/10.1073/pnas.88.11.4966" target="_blank" rel="noopener">doi:10.1073/pnas.88.11.4966</a></li>
+        <li>Woertz EN, et al. The relationship between retinal cone density and cortical magnification in human albinism. <i>J Vis</i>. 2020;20(6):10. <a href="https://doi.org/10.1167/jov.20.6.10" target="_blank" rel="noopener">doi:10.1167/jov.20.6.10</a></li>
+        <li>Solomon JA, Pelli DG. The visual filter mediating letter identification. <i>Nature</i>. 1994;369(6479):395-7. <a href="https://doi.org/10.1038/369395a0" target="_blank" rel="noopener">doi:10.1038/369395a0</a></li>
+      </ol>
+    </div>
+  </details>
+
+  <form id="form" autocomplete="off">
+    <h4>モード</h4>
+    <div class="group">
+      <div class="seg" role="radiogroup" aria-label="モード">
+        <label><input type="radio" name="mode" id="mode-free" value="free"><span>フリー</span></label>
+        <label><input type="radio" name="mode" id="mode-program" value="program"><span>片目プログラム</span></label>
+      </div>
+      <p class="hint">両目 → 右目 → 左目 → 両目 の順に行います。</p>
+      <div class="field">
+        <div class="field-top"><label for="phaseSec">1回の時間</label><output id="phaseSecOut" for="phaseSec">1分</output></div>
+        <input type="range" id="phaseSec" min="15" max="180" step="15">
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="prepSec">目を隠す準備の時間</label><output id="prepSecOut" for="prepSec">5 秒</output></div>
+        <input type="range" id="prepSec" min="3" max="10" step="1">
+        <p class="hint">切り替えのたびに、画面と声で「左目を手で隠して、右目だけで見てください」のように案内します。</p>
+      </div>
+    </div>
+
+    <h4>言葉</h4>
+    <div class="group">
+      <div class="seg" role="radiogroup" aria-label="言語">
+        <label><input type="radio" name="lang" id="lang-ja" value="ja"><span>日本語</span></label>
+        <label><input type="radio" name="lang" id="lang-en" value="en"><span>English</span></label>
+        <label><input type="radio" name="lang" id="lang-mix" value="mix"><span>ミックス</span></label>
+      </div>
+      <div class="field">
+        <span class="label">カテゴリ<small class="hint">（何も選ばなければ全部）</small></span>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div class="toggle-row" id="meaningRow">
+        <span>英語のあとに<br>日本語の意味を出す</span>
+        <label class="switch"><input type="checkbox" id="meaning" aria-label="英語のあとに日本語の意味を出す"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>1回縮むごとに<br>新しい言葉にする</span>
+        <label class="switch"><input type="checkbox" id="change" aria-label="1回縮むごとに新しい言葉にする"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>誰の言葉か（肩書）を表示</span>
+        <label class="switch"><input type="checkbox" id="showAuthor" aria-label="誰の言葉かを表示"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <h4>サイズ</h4>
+    <div class="group">
+      <div class="field">
+        <div class="field-top"><label for="min">最小サイズ</label><output id="minOut" for="min">8 px</output></div>
+        <input type="range" id="min" min="2" max="40" step="1">
+        <div class="chips" id="minChips">
+          <button type="button" class="chip" data-v="4">4</button>
+          <button type="button" class="chip" data-v="6">6</button>
+          <button type="button" class="chip" data-v="8">8</button>
+          <button type="button" class="chip" data-v="10">10</button>
+          <button type="button" class="chip" data-v="12">12</button>
+          <button type="button" class="chip" data-v="16">16</button>
+          <button type="button" class="chip" data-v="24">24</button>
+        </div>
+        <p class="hint">ここまで小さくなったら戻ります。読める限界の少し下が目安。</p>
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="max">最大サイズ</label><output id="maxOut" for="max">72 px</output></div>
+        <input type="range" id="max" min="24" max="200" step="2">
+        <p class="hint">最大サイズで2行になった言葉は、小さくなっても2行のまま。</p>
+      </div>
+    </div>
+
+    <h4>縮み方</h4>
+    <div class="group">
+      <div class="field">
+        <div class="field-top"><label for="shrink">縮む時間</label><output id="shrinkOut" for="shrink">6 秒</output></div>
+        <input type="range" id="shrink" min="2" max="20" step="0.5">
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="hold">最小サイズで止める</label><output id="holdOut" for="hold">1 秒</output></div>
+        <input type="range" id="hold" min="0" max="5" step="0.5">
+      </div>
+      <div class="field">
+        <span class="label">戻り方</span>
+        <div class="seg" role="radiogroup" aria-label="戻り方">
+          <label><input type="radio" name="ret" id="ret-smooth" value="smooth"><span>なめらかに</span></label>
+          <label><input type="radio" name="ret" id="ret-snap" value="snap"><span>一瞬で</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="group" style="margin-top:12px;">
+      <div class="toggle-row">
+        <span>大きくなるほど文字を薄くする<br><small class="hint">大きいときは薄さ（コントラスト）、小さいときは細かさで見分けにくくする</small></span>
+        <label class="switch"><input type="checkbox" id="fade" aria-label="大きくなるほど文字を薄くする"><span class="slider"></span></label>
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="minContrast">いちばん薄いときの濃さ</label><output id="minContrastOut" for="minContrast">30 %</output></div>
+        <input type="range" id="minContrast" min="5" max="100" step="5">
+      </div>
+    </div>
+
+    <h4>動き</h4>
+    <div class="group">
+      <div class="seg" role="radiogroup" aria-label="動き">
+        <label><input type="radio" name="motion" id="motion-still" value="still"><span>中央で止める</span></label>
+        <label><input type="radio" name="motion" id="motion-move" value="move"><span>動き回る</span></label>
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="speed">動く速さ</label><output id="speedOut" for="speed">120 px/秒</output></div>
+        <input type="range" id="speed" min="20" max="500" step="10">
+      </div>
+      <div class="field">
+        <span class="label">向き</span>
+        <div class="seg" role="radiogroup" aria-label="向き">
+          <label><input type="radio" name="dir" id="dir-8" value="8"><span>上下左右＋斜め</span></label>
+          <label><input type="radio" name="dir" id="dir-free" value="free"><span>好きな角度</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-top"><label for="turn">向きを変える間隔</label><output id="turnOut" for="turn">約 2.5 秒</output></div>
+        <input type="range" id="turn" min="0.5" max="8" step="0.5">
+        <p class="hint">この間隔の前後でランダムに向きが変わり、壁に当たると跳ね返ります。</p>
+      </div>
+    </div>
+
+    <h4>見た目</h4>
+    <div class="group">
+      <div class="field">
+        <span class="label">書体</span>
+        <div class="seg" role="radiogroup" aria-label="書体">
+          <label><input type="radio" name="font" id="font-round" value="round"><span>丸ゴシック</span></label>
+          <label><input type="radio" name="font" id="font-mincho" value="mincho"><span>明朝</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">画面の色</span>
+        <div class="seg" role="radiogroup" aria-label="画面の色">
+          <label><input type="radio" name="stageColor" id="sc-night" value="night"><span>黒</span></label>
+          <label><input type="radio" name="stageColor" id="sc-paper" value="paper"><span>白</span></label>
+          <label><input type="radio" name="stageColor" id="sc-kinari" value="kinari"><span>生成り</span></label>
+        </div>
+      </div>
+    </div>
+
+    <h4>音</h4>
+    <div class="group">
+      <div class="toggle-row">
+        <span>音を鳴らす</span>
+        <label class="switch"><input type="checkbox" id="soundOn" aria-label="音を鳴らす"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row" id="sweepRow">
+        <span>ピューン音<br><small class="hint">縮むと高く、大きくなると低くなる</small></span>
+        <label class="switch"><input type="checkbox" id="sweep" aria-label="ピューン音"><span class="slider"></span></label>
+      </div>
+      <div class="field" id="sweepVolRow">
+        <div class="field-top"><label for="sweepVol">ピューン音の音量</label><output id="sweepVolOut" for="sweepVol">40</output></div>
+        <input type="range" id="sweepVol" min="0" max="100" step="5">
+      </div>
+      <div class="field" id="bgmRow">
+        <span class="label">BGM</span>
+        <div class="bgmPick" id="bgmPick"></div>
+        <div class="field-top"><label for="bgmVol">BGMの音量</label><output id="bgmVolOut" for="bgmVol">35</output></div>
+        <input type="range" id="bgmVol" min="0" max="100" step="5">
+        <p class="hint" id="bgmMsg"></p>
+      </div>
+      <div class="toggle-row" id="speakRow">
+        <span>言葉を読み上げる<br><small class="hint">読み上げ中はBGMが下がります</small></span>
+        <label class="switch"><input type="checkbox" id="speak" aria-label="言葉を読み上げる"><span class="slider"></span></label>
+      </div>
+    </div>
+  </form>
+
+  <h4>キー操作（パソコン）</h4>
+  <div class="keys">
+    <kbd>Space</kbd><span>スタート／一時停止</span>
+    <kbd>N</kbd><span>次の言葉</span>
+    <kbd>M</kbd><span>メニュー</span>
+    <kbd>F</kbd><span>全画面</span>
+  </div>
+  <p class="hint" style="margin-top:8px;">動いている間は数秒でボタンが隠れます。画面に触れると戻ります。</p>
+
+  <h4>ホーム画面に追加すると使いやすい</h4>
+  <div class="guide">
+    <ol>
+      <li>共有ボタン（□から↑のマーク）を押す</li>
+      <li>「ホーム画面に追加」を選ぶ</li>
+    </ol>
+    <p style="margin-top:6px;">※追加しなくても、ぜんぶ使えるよ。</p>
+  </div>
+
+  <h4>ご注意</h4>
+  <p class="med">このアプリは眼と脳を使うセルフケアで、医療行為ではありません。急な視力低下・片目だけの見えにくさ・視野の欠け・眼の痛み・強いめまいがある場合は、眼科や医療機関を受診してください。気分が悪くなったら、すぐにやめてね。</p>
+
+  <div class="learn">
+    <a href="https://bodydiscovery.info/owned-optin" target="_blank" rel="noopener">もっと学びたい人へ → https://bodydiscovery.info/owned-optin</a>
+    <span class="side-copy">© Functional Neuro Training / Legrandchariot</span>
+  </div>
+</nav>
+
+<div class="lockbar" id="lockbar" role="alert">音を再生できませんでした。画面だけでも、そのまま続けられるよ。</div>
+
+<script>
+/* =========================================================
+   言葉のデータ  { t:言葉, a:言った人, r:肩書・出典, c:カテゴリ, ja:英語の日本語の意味 }
+   🔴 名言は取り違えが多い。本人の言葉と確かめられないもの
+      （アインシュタインやガンジーの言葉「とされる」もの等）は入れない。
+      ことわざ・作者のない言葉は a を空にし、r に種類だけを書く
+   ========================================================= */
+const CATEGORIES = [
+  { id:"effort",  label:"努力・継続" },
+  { id:"courage", label:"挑戦・勇気" },
+  { id:"wisdom",  label:"学び・知恵" },
+  { id:"life",    label:"生き方・人生" },
+  { id:"mind",    label:"心・メンタル" },
+  { id:"work",    label:"仕事・成功" },
+  { id:"people",  label:"仲間・人" },
+  { id:"body",    label:"からだ・健康" }
+];
+const QUOTES = {
+  ja: [
+    // 努力・継続
+    { t:"千里の道も一歩から", a:"老子", r:"古代中国の思想家", c:"effort" },
+    { t:"継続は力なり", a:"", r:"ことわざ", c:"effort" },
+    { t:"石の上にも三年", a:"", r:"ことわざ", c:"effort" },
+    { t:"塵も積もれば山となる", a:"", r:"ことわざ", c:"effort" },
+    { t:"雨垂れ石を穿つ", a:"", r:"ことわざ", c:"effort" },
+    { t:"為せば成る 為さねば成らぬ 何事も", a:"上杉鷹山", r:"江戸時代の米沢藩主", c:"effort" },
+    { t:"天才とは1%のひらめきと99%の努力である", a:"トーマス・エジソン", r:"アメリカの発明家", c:"effort" },
+    { t:"小さなことを積み重ねることが、とんでもないところへ行くただひとつの道", a:"イチロー", r:"プロ野球選手", c:"effort" },
+    { t:"小さな積み重ねが、大きな差になる", a:"", r:"", c:"effort" },
+    { t:"焦らず、止まらず、続けていく", a:"", r:"", c:"effort" },
+    // 挑戦・勇気
+    { t:"七転び八起き", a:"", r:"ことわざ", c:"courage" },
+    { t:"失敗は成功のもと", a:"", r:"ことわざ", c:"courage" },
+    { t:"思い立ったが吉日", a:"", r:"ことわざ", c:"courage" },
+    { t:"案ずるより産むが易し", a:"", r:"ことわざ", c:"courage" },
+    { t:"虎穴に入らずんば虎子を得ず", a:"", r:"中国の故事成語", c:"courage" },
+    { t:"少年よ、大志を抱け", a:"ウィリアム・S・クラーク", r:"札幌農学校の初代教頭", c:"courage" },
+    { t:"できない理由より、できる方法を探す", a:"", r:"", c:"courage" },
+    { t:"行動が、不安を小さくする", a:"", r:"", c:"courage" },
+    { t:"迷ったら、ワクワクする方へ", a:"", r:"", c:"courage" },
+    { t:"完璧より、まず一歩", a:"", r:"", c:"courage" },
+    // 学び・知恵
+    { t:"初心忘るべからず", a:"世阿弥", r:"室町時代の能役者", c:"wisdom" },
+    { t:"故きを温ねて新しきを知る", a:"孔子", r:"古代中国の思想家『論語』", c:"wisdom" },
+    { t:"学びて思わざれば則ち罔し", a:"孔子", r:"古代中国の思想家『論語』", c:"wisdom" },
+    { t:"過ぎたるは猶及ばざるが如し", a:"孔子", r:"古代中国の思想家『論語』", c:"wisdom" },
+    { t:"知は力なり", a:"フランシス・ベーコン", r:"イギリスの哲学者", c:"wisdom" },
+    { t:"汝自身を知れ", a:"", r:"古代ギリシャ・デルポイの神殿の格言", c:"wisdom" },
+    { t:"我思う、ゆえに我あり", a:"デカルト", r:"フランスの哲学者", c:"wisdom" },
+    { t:"人間は考える葦である", a:"パスカル", r:"フランスの哲学者・数学者", c:"wisdom" },
+    { t:"聞くは一時の恥、聞かぬは一生の恥", a:"", r:"ことわざ", c:"wisdom" },
+    { t:"好きこそ物の上手なれ", a:"", r:"ことわざ", c:"wisdom" },
+    { t:"急がば回れ", a:"", r:"ことわざ", c:"wisdom" },
+    // 生き方・人生
+    { t:"一期一会", a:"", r:"茶道の言葉", c:"life" },
+    { t:"一日一生", a:"内村鑑三", r:"明治・大正のキリスト教思想家", c:"life" },
+    { t:"置かれた場所で咲きなさい", a:"渡辺和子", r:"修道女・ノートルダム清心学園理事長", c:"life" },
+    { t:"雨ニモマケズ 風ニモマケズ", a:"宮沢賢治", r:"詩人・童話作家", c:"life" },
+    { t:"己の欲せざる所は人に施す勿れ", a:"孔子", r:"古代中国の思想家『論語』", c:"life" },
+    { t:"天は自ら助くる者を助く", a:"サミュエル・スマイルズ", r:"イギリスの作家『自助論』", c:"life" },
+    { t:"人生は近くで見ると悲劇だが、遠くから見れば喜劇だ", a:"チャールズ・チャップリン", r:"喜劇俳優・映画監督", c:"life" },
+    { t:"明日は明日の風が吹く", a:"", r:"ことわざ", c:"life" },
+    { t:"今日の一歩が、明日の景色を変える", a:"", r:"", c:"life" },
+    { t:"比べる相手は、昨日の自分", a:"", r:"", c:"life" },
+    // 心・メンタル
+    { t:"笑う門には福来る", a:"", r:"ことわざ", c:"mind" },
+    { t:"人間万事塞翁が馬", a:"", r:"中国の故事成語", c:"mind" },
+    { t:"雨降って地固まる", a:"", r:"ことわざ", c:"mind" },
+    { t:"足るを知る者は富む", a:"老子", r:"古代中国の思想家", c:"mind" },
+    { t:"心頭滅却すれば火もまた涼し", a:"快川紹喜", r:"戦国時代の禅僧", c:"mind" },
+    { t:"いまこの瞬間に、集中する", a:"", r:"", c:"mind" },
+    { t:"昨日の自分を、少しだけ超えていく", a:"", r:"", c:"mind" },
+    // 仕事・成功
+    { t:"段取り八分、仕事二分", a:"", r:"仕事の格言", c:"work" },
+    { t:"備えあれば憂いなし", a:"", r:"ことわざ", c:"work" },
+    { t:"急いては事を仕損じる", a:"", r:"ことわざ", c:"work" },
+    { t:"時は金なり", a:"", r:"ことわざ", c:"work" },
+    // 仲間・人
+    { t:"三人寄れば文殊の知恵", a:"", r:"ことわざ", c:"people" },
+    { t:"情けは人の為ならず", a:"", r:"ことわざ", c:"people" },
+    { t:"和を以て貴しと為す", a:"聖徳太子", r:"飛鳥時代の皇族『十七条憲法』", c:"people" },
+    { t:"実るほど頭を垂れる稲穂かな", a:"", r:"ことわざ", c:"people" },
+    // からだ・健康
+    { t:"腹八分目に医者いらず", a:"", r:"ことわざ", c:"body" },
+    { t:"早起きは三文の徳", a:"", r:"ことわざ", c:"body" },
+    { t:"病は気から", a:"", r:"ことわざ", c:"body" },
+    { t:"健全な精神は健全な身体に宿る", a:"ユウェナリス", r:"古代ローマの詩人。『風刺詩』の一節から", c:"body" }
+  ],
+  en: [
+    // 努力・継続
+    { t:"The journey of a thousand miles begins with one step.", a:"Lao Tzu", r:"古代中国の思想家", c:"effort", ja:"千里の道も、一歩から始まる" },
+    { t:"Genius is one percent inspiration and ninety-nine percent perspiration.", a:"Thomas Edison", r:"アメリカの発明家", c:"effort", ja:"天才とは、1%のひらめきと99%の汗である" },
+    { t:"We are what we repeatedly do.", a:"Will Durant", r:"アメリカの歴史家・哲学者", c:"effort", ja:"私たちは、くり返し行うことでできている" },
+    { t:"Rome wasn't built in a day.", a:"", r:"英語のことわざ", c:"effort", ja:"ローマは一日にして成らず" },
+    { t:"Practice makes perfect.", a:"", r:"英語のことわざ", c:"effort", ja:"練習が完璧をつくる（習うより慣れよ）" },
+    { t:"Slow and steady wins the race.", a:"", r:"英語のことわざ（イソップ寓話から）", c:"effort", ja:"ゆっくりでも着実な者が勝つ" },
+    { t:"The man who moves a mountain begins by carrying away small stones.", a:"", r:"ことわざ", c:"effort", ja:"山を動かす人は、小さな石を運ぶことから始める" },
+    { t:"Small steps every day.", a:"", r:"", c:"effort", ja:"毎日、小さな一歩を" },
+    { t:"One more rep. One more page. One more step.", a:"", r:"", c:"effort", ja:"あと1回。あと1ページ。あと一歩。" },
+    // 挑戦・勇気
+    { t:"Fortune favors the bold.", a:"", r:"ラテン語のことわざ", c:"courage", ja:"幸運は、勇気ある者に味方する" },
+    { t:"Do. Or do not. There is no try.", a:"Yoda", r:"映画『スター・ウォーズ 帝国の逆襲』", c:"courage", ja:"やるか、やらないかだ。「ためしに」はない" },
+    { t:"The only thing we have to fear is fear itself.", a:"Franklin D. Roosevelt", r:"第32代アメリカ大統領", c:"courage", ja:"私たちが恐れるべきものは、恐れそのものだけだ" },
+    { t:"You miss 100% of the shots you don't take.", a:"Wayne Gretzky", r:"アイスホッケー選手", c:"courage", ja:"打たなかったシュートは、100%外れる" },
+    { t:"Where there's a will, there's a way.", a:"", r:"英語のことわざ", c:"courage", ja:"意志あるところに道はある" },
+    { t:"Be stronger than your excuses.", a:"", r:"", c:"courage", ja:"言い訳よりも、強くあれ" },
+    // 学び・知恵
+    { t:"Know thyself.", a:"", r:"古代ギリシャ・デルポイの神殿の格言", c:"wisdom", ja:"汝自身を知れ" },
+    { t:"I think, therefore I am.", a:"René Descartes", r:"フランスの哲学者", c:"wisdom", ja:"我思う、ゆえに我あり" },
+    { t:"The unexamined life is not worth living.", a:"Socrates", r:"古代ギリシャの哲学者", c:"wisdom", ja:"吟味されない人生は、生きるに値しない" },
+    { t:"Imagination is more important than knowledge.", a:"Albert Einstein", r:"物理学者", c:"wisdom", ja:"想像力は、知識よりも大切だ" },
+    { t:"Knowledge is power.", a:"Francis Bacon", r:"イギリスの哲学者", c:"wisdom", ja:"知は力なり" },
+    { t:"Stay hungry. Stay foolish.", a:"Whole Earth Catalog", r:"1974年の最終号の言葉。スティーブ・ジョブズが2005年のスピーチで引用", c:"wisdom", ja:"ハングリーであれ。愚かであれ" },
+    { t:"The more that you read, the more things you will know.", a:"Dr. Seuss", r:"アメリカの絵本作家", c:"wisdom", ja:"読めば読むほど、知ることが増えていく" },
+    { t:"Stay curious. Keep going.", a:"", r:"", c:"wisdom", ja:"好奇心を持ち続けて、進み続けよう" },
+    // 生き方・人生
+    { t:"To be, or not to be, that is the question.", a:"William Shakespeare", r:"イギリスの劇作家『ハムレット』", c:"life", ja:"生きるべきか、死ぬべきか、それが問題だ" },
+    { t:"Carpe diem.", a:"Horace", r:"古代ローマの詩人", c:"life", ja:"今日という日を摘め（今を生きよ）" },
+    { t:"Hope is a good thing, maybe the best of things.", a:"", r:"映画『ショーシャンクの空に』", c:"life", ja:"希望はいいものだ。たぶん、何よりもいいものだ" },
+    { t:"Not all those who wander are lost.", a:"J.R.R. Tolkien", r:"イギリスの作家『指輪物語』", c:"life", ja:"さまよう者が、みな迷っているわけではない" },
+    { t:"In three words I can sum up everything I've learned about life: it goes on.", a:"Robert Frost", r:"アメリカの詩人", c:"life", ja:"人生について学んだことは、3語で言える。「それでも続いていく」" },
+    { t:"The best time to plant a tree was twenty years ago. The second best time is now.", a:"", r:"ことわざ", c:"life", ja:"木を植えるいちばんの時期は20年前だった。次にいい時期は、いまだ" },
+    // 心・メンタル
+    { t:"What does not kill me makes me stronger.", a:"Friedrich Nietzsche", r:"ドイツの哲学者", c:"mind", ja:"私を殺さないものは、私をより強くする" },
+    { t:"The mind is its own place, and in itself can make a heaven of hell, a hell of heaven.", a:"John Milton", r:"イギリスの詩人『失楽園』", c:"mind", ja:"心はそれ自体がひとつの世界。地獄を天国に、天国を地獄に変えられる" },
+    { t:"Keep calm and carry on.", a:"", r:"第二次世界大戦中のイギリス政府のポスター", c:"mind", ja:"落ち着いて、いつもどおりに" },
+    { t:"This too shall pass.", a:"", r:"古くからの格言", c:"mind", ja:"これもまた、過ぎ去る" },
+    { t:"Progress, not perfection.", a:"", r:"", c:"mind", ja:"完璧より、前進を" },
+    { t:"Focus on what you can control.", a:"", r:"", c:"mind", ja:"自分で変えられることに集中しよう" },
+    // 仕事・成功
+    { t:"The only way to do great work is to love what you do.", a:"Steve Jobs", r:"アップル共同創業者", c:"work", ja:"すばらしい仕事をする唯一の方法は、自分のしていることを愛すること" },
+    { t:"Well done is better than well said.", a:"Benjamin Franklin", r:"アメリカ建国の父のひとり", c:"work", ja:"うまく言うより、うまくやるほうがいい" },
+    { t:"Time is money.", a:"Benjamin Franklin", r:"アメリカ建国の父のひとり", c:"work", ja:"時は金なり" },
+    { t:"Actions speak louder than words.", a:"", r:"英語のことわざ", c:"work", ja:"行動は、言葉よりも雄弁だ" },
+    { t:"Done is better than perfect.", a:"", r:"", c:"work", ja:"完璧を目指すより、まず終わらせよう" },
+    { t:"Your future is created by what you do today.", a:"", r:"", c:"work", ja:"未来は、今日の行動がつくる" },
+    { t:"Discipline is choosing what you want most over what you want now.", a:"", r:"", c:"work", ja:"自制とは「いま欲しいもの」より「いちばん欲しいもの」を選ぶこと" },
+    // 仲間・人
+    { t:"If you want to go fast, go alone. If you want to go far, go together.", a:"", r:"ことわざ", c:"people", ja:"早く行きたいなら、ひとりで行け。遠くへ行きたいなら、みんなで行け" },
+    { t:"No man is an island.", a:"John Donne", r:"イギリスの詩人", c:"people", ja:"人は誰も、ひとりきりの島ではない" },
+    { t:"Alone we can do so little; together we can do so much.", a:"Helen Keller", r:"アメリカの教育者・社会福祉活動家", c:"people", ja:"ひとりでできることはわずか。力を合わせれば、多くのことができる" },
+    { t:"A friend in need is a friend indeed.", a:"", r:"英語のことわざ", c:"people", ja:"困ったときの友こそ、本当の友" },
+    // からだ・健康
+    { t:"An apple a day keeps the doctor away.", a:"", r:"英語のことわざ", c:"body", ja:"1日1個のりんごで、医者いらず" },
+    { t:"Early to bed and early to rise makes a man healthy, wealthy, and wise.", a:"Benjamin Franklin", r:"アメリカ建国の父のひとり", c:"body", ja:"早寝早起きは、人を健康に、豊かに、賢くする" },
+    { t:"A sound mind in a sound body.", a:"Juvenal", r:"古代ローマの詩人。『風刺詩』の一節から", c:"body", ja:"健全な身体に、健全な精神を" }
+  ]
+};
+
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   設定（localStorage。読めない端末でも既定値で動く）
+   ========================================================= */
+const DEFAULTS = {
+  mode:"free", phaseSec:60, prepSec:5,
+  fade:false, minContrast:30,
+  lang:"mix", cats:[], meaning:true, change:true, showAuthor:true,
+  min:8, max:72, shrink:6, hold:1, ret:"smooth",
+  motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "move",
+  speed:120, dir:"8", turn:2.5, font:"round", stageColor:"night",
+  sweep:true, sweepVol:40, bgm:"", bgmVol:35, speak:false
+};
+const KEY = "shrink-quote-settings-v2";
+window.S = { ...DEFAULTS };
+try{ const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved) window.S = { ...DEFAULTS, ...saved }; }catch(e){}
+const S = window.S;
+if(S.font === "gothic") S.font = "round";
+if(!Array.isArray(S.cats)) S.cats = [];
+if(S.stageColor === "theme") S.stageColor = "night";
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* =========================================================
+   音（AudioContext は try-catch。鳴らなくても画面は続く）
+   ========================================================= */
+window.muted = false;
+try{ window.muted = localStorage.getItem("shrink_muted") === "true"; }catch(e){}
+window.audioCtx = null; window.audioReady = false;
+
+function applyMuteUI(){
+  const b = $("muteToggle");
+  b.textContent = window.muted ? "🔇 音オフ" : "🔊 音オン";
+  b.setAttribute("aria-pressed", window.muted ? "true" : "false");
+  b.classList.toggle("off", window.muted);
+  $("soundOn").checked = !window.muted;
+  $("bgmRow").style.opacity = window.muted ? ".45" : "";
+  $("sweepRow").classList.toggle("disabled", window.muted);
+  $("speakRow").classList.toggle("disabled", window.muted);
+}
+function setMuted(v){
+  window.muted = !!v;
+  try{ localStorage.setItem("shrink_muted", window.muted ? "true" : "false"); }catch(e){}
+  applyMuteUI();
+  if(window.muted){ stopSpeak(); sweepSilence(); }
+  bgmSync();
+}
+function unlockAudio(){
+  try{
+    if(!window.audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      window.audioCtx = new AC();
+    }
+    if(window.audioCtx.state === "suspended") window.audioCtx.resume();
+    const buf = window.audioCtx.createBuffer(1, 1, 22050);
+    const src = window.audioCtx.createBufferSource();
+    src.buffer = buf; src.connect(window.audioCtx.destination); src.start(0);
+    window.audioReady = true;
+  }catch(e){
+    window.audioReady = false;
+    showLockbar();
+  }
+}
+function showLockbar(){
+  const b = $("lockbar"); b.classList.add("show");
+  setTimeout(() => b.classList.remove("show"), 5000);
+}
+/* ---------- BGM（ヨガアプリ neuro-yoga-app と同じ4曲・同じ鳴らし方） ----------
+   🔴 <audio> に流させて、Web Audio の GainNode で音量を効かせる。
+     ・iOS Safari は <audio> の volume を黙って無視する（GainNode なら効く）
+     ・decodeAudioData で丸ごと展開すると、長い曲は展開が終わるまで1音も鳴らない
+     ・createMediaElementSource は1つの要素に1回しか呼べないので、要素ごと使い回す
+   🔴 鳴らせない端末（ロックダウンモード等）では BGM だけ諦めて、画面は止めない  */
+const BGM_LIST = [
+  { id:"drone",  label:"ドローン（軽い）",     f:"assets/bgm/drone.mp3"  },
+  { id:"breath", label:"寂静呼吸",             f:"assets/bgm/breath.m4a" },
+  { id:"bed",    label:"Meditative Bed",      f:"assets/bgm/bed.m4a"    },
+  { id:"dorian", label:"Stillness in Dorian", f:"assets/bgm/dorian.m4a" }
+];
+window.bgm = { el:null, node:null, gain:null, loading:false, stall:null };
+
+function bgmMsg(cls, txt){ const m = $("bgmMsg"); m.className = "hint" + (cls ? " " + cls : ""); m.textContent = txt; }
+function bgmRender(){
+  const box = $("bgmPick"); box.innerHTML = "";
+  [{ id:"", label:"流さない" }].concat(BGM_LIST).forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t.label;
+    b.className = t.id === S.bgm ? "on" : "";
+    b.setAttribute("aria-pressed", t.id === S.bgm ? "true" : "false");
+    b.addEventListener("click", () => { S.bgm = t.id; save(); bgmRender(); bgmSync(); });
+    box.appendChild(b);
+  });
+}
+function bgmSetGain(){
+  const b = window.bgm;
+  if(!b.gain || !window.audioCtx) return;
+  let speaking = false;
+  try{ speaking = !!(window.speechSynthesis && window.speechSynthesis.speaking); }catch(e){}
+  speaking = speaking || voicePlaying();
+  const vol = (S.bgmVol / 100) * (speaking ? 0.35 : 1);   // 読み上げ・案内の声の間は下げる
+  b.gain.gain.setTargetAtTime(vol, window.audioCtx.currentTime, 0.4);
+}
+/* 鳴らすべき状態か（音オン・曲を選んでいる・動いている）に合わせて、流す／止める */
+function bgmSync(){
+  if(!window.muted && S.bgm && window.running) bgmStart(); else bgmStop();
+}
+async function bgmStart(){
+  const b = window.bgm;
+  const t = BGM_LIST.find(x => x.id === S.bgm);
+  if(!t || b.loading) return;
+  b.loading = true;
+  try{
+    if(!b.el){
+      b.el = new Audio(); b.el.loop = true; b.el.preload = "auto"; b.el.crossOrigin = "anonymous";
+    }
+    if(!window.audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) throw new Error("no AudioContext");
+      window.audioCtx = new AC();
+    }
+    if(!b.gain){
+      b.gain = window.audioCtx.createGain(); b.gain.gain.value = 0;
+      b.gain.connect(window.audioCtx.destination);
+      b.node = window.audioCtx.createMediaElementSource(b.el);   // 1回だけ
+      b.node.connect(b.gain);
+    }
+    if(window.audioCtx.state === "suspended") await window.audioCtx.resume();
+    if(b.el.getAttribute("data-id") !== t.id){
+      bgmMsg("", "読み込んでいます…");
+      b.el.setAttribute("data-id", t.id);
+      b.el.src = t.f; b.el.currentTime = 0;
+    }
+    b.el.onplaying = () => { if(S.bgm === t.id){ bgmMsg("", ""); clearTimeout(b.stall); } };
+    b.el.onerror = () => bgmMsg("ng", "この曲を読み込めませんでした。");
+    // 🔴 通信が細いと止まったように見える。15秒で言葉にする
+    clearTimeout(b.stall);
+    b.stall = setTimeout(() => {
+      if(S.bgm === t.id && b.el && b.el.currentTime === 0)
+        bgmMsg("ng", "BGMの読み込みに時間がかかっています。電波の良いところで開き直すか、「流さない」にしてください。");
+    }, 15000);
+    await b.el.play();
+    bgmSetGain();
+  }catch(e){
+    bgmMsg("ng", "この端末ではBGMを鳴らせませんでした（トレーニングはそのまま使えます）。");
+  }
+  b.loading = false;
+}
+/* ---------- ピューン音（文字の大きさに合わせて音の高さが動く） ----------
+   最大サイズ＝低い音（220Hz）、最小サイズ＝高い音（880Hz＝2オクターブ上）。
+   大きさと同じく指数でつなぐので、見た目の縮み方と音の上がり方がそろう。
+   鳴らすのは「縮んでいる／大きくなっている」間だけ。止まっている間は無音。  */
+window.sweep = { osc:null, gain:null };
+const SWEEP_LOW = 220, SWEEP_HIGH = 880;
+function sweepEnsure(){
+  const w = window.sweep;
+  if(w.osc || !window.audioCtx) return;
+  try{
+    const ctx = window.audioCtx;
+    w.osc = ctx.createOscillator(); w.osc.type = "sine";
+    w.gain = ctx.createGain(); w.gain.gain.value = 0;
+    w.osc.connect(w.gain); w.gain.connect(ctx.destination);
+    w.osc.frequency.value = SWEEP_LOW;
+    w.osc.start();
+  }catch(e){ w.osc = null; }
+}
+function sweepUpdate(phase, k){
+  const w = window.sweep;
+  if(!w.osc){ if(window.active && S.sweep && !window.muted) sweepEnsure(); if(!w.osc) return; }
+  const ctx = window.audioCtx, now = ctx.currentTime;
+  const moving = phase === "shrink" || phase === "grow";
+  const on = window.active && moving && S.sweep && !window.muted && document.visibilityState === "visible";
+  let speaking = false;
+  try{ speaking = !!(window.speechSynthesis && window.speechSynthesis.speaking); }catch(e){}
+  speaking = speaking || voicePlaying();
+  const vol = on ? 0.12 * (S.sweepVol / 100) * (speaking ? 0.35 : 1) : 0;
+  const f = SWEEP_LOW * Math.pow(SWEEP_HIGH / SWEEP_LOW, 1 - k);
+  w.osc.frequency.setTargetAtTime(f, now, 0.02);
+  w.gain.gain.setTargetAtTime(vol, now, on ? 0.05 : 0.08);
+}
+function sweepSilence(){
+  const w = window.sweep;
+  if(w.gain && window.audioCtx){ try{ w.gain.gain.setTargetAtTime(0, window.audioCtx.currentTime, 0.03); }catch(e){} }
+}
+
+function bgmStop(){
+  const b = window.bgm;
+  clearTimeout(b.stall);
+  if(b.el){ try{ b.el.pause(); }catch(e){} }
+}
+function speakText(text, lang){
+  if(window.muted || !S.speak) return;
+  try{
+    if(!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "en" ? "en-US" : "ja-JP"; u.rate = 0.95;
+    u.onstart = bgmSetGain; u.onend = bgmSetGain; u.onerror = bgmSetGain;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* 画面だけで継続 */ }
+}
+function stopSpeak(){ try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){} }
+
+/* =========================================================
+   いま出している言葉
+   { text, author, role(肩書), lang, ja(英語の意味), isMeaning, src }
+   ========================================================= */
+const stage = $("stage"), target = $("target"), quoteEl = $("quote"), authorEl = $("author");
+window.cur = null;
+let lastPick = "";
+
+/* 言語とカテゴリで絞った候補。カテゴリを1つも選んでいなければ全部 */
+function quotePool(){
+  const langs = S.lang === "mix" ? ["ja", "en"] : [S.lang];
+  const pool = [];
+  langs.forEach(l => QUOTES[l].forEach(q => {
+    if(!S.cats.length || S.cats.includes(q.c)) pool.push({ lang:l, q });
+  }));
+  return pool;
+}
+function pickNew(){
+  let pool = quotePool();
+  if(!pool.length){ S.cats = []; pool = quotePool(); }   // 選んだカテゴリにその言語が無いとき
+  let item;
+  do{ item = pool[Math.floor(Math.random() * pool.length)]; }while(pool.length > 1 && item.q.t === lastPick);
+  lastPick = item.q.t;
+  const q = item.q;
+  show({ text:q.t, author:q.a || "", role:q.r || "", lang:item.lang, ja:q.ja || "", isMeaning:false });
+}
+function meaningOf(c){ return { text:c.ja, author:c.author, role:c.role, lang:"ja", ja:"", isMeaning:true, src:c }; }
+
+/* 1回縮み終わったときに、次に何を出すか */
+function nextItem(){
+  const c = window.cur;
+  if(c.isMeaning){ if(S.change) pickNew(); else show(c.src); return; }
+  if(S.meaning && c.lang === "en" && c.ja){ show(meaningOf(c)); return; }
+  if(S.change) pickNew();
+}
+function whoText(c){
+  if(c.author && c.role) return c.author + "（" + c.role + "）";
+  return c.author || c.role || "";
+}
+function authorText(c){
+  const who = S.showAuthor ? whoText(c) : "";
+  if(c.isMeaning) return "日本語の意味" + (who ? " ・ " + who : "");
+  return who ? "— " + who : "";
+}
+function show(c){
+  window.cur = c;
+  target.lang = c.lang;
+  relayout();
+}
+
+/* 🔴 最大サイズで並べたときの改行位置を測り、その行のまま固定する。
+   こうしないと、縮むにつれて2行が1行にまとまり、読む場所が途中で変わる */
+function setLines(el, text){
+  el.textContent = text;
+  if(!text) return;
+  const node = el.firstChild, range = document.createRange();
+  const lines = []; let line = "", top = null, off = 0;
+  for(const ch of Array.from(text)){
+    range.setStart(node, off); range.setEnd(node, off + ch.length); off += ch.length;
+    const r = range.getClientRects()[0];
+    if(r && r.width > 0){
+      if(top !== null && r.top - top > r.height * 0.5){ lines.push(line); line = ""; }
+      if(top === null || r.top - top > r.height * 0.5) top = r.top;
+    }
+    line += ch;
+  }
+  lines.push(line);
+  el.textContent = "";
+  lines.map(s => s.trim()).filter(Boolean).forEach(s => {
+    const sp = document.createElement("span"); sp.className = "ln"; sp.textContent = s; el.appendChild(sp);
+  });
+}
+function relayout(){
+  const c = window.cur; if(!c) return;
+  const keep = target.style.fontSize;
+  target.style.fontSize = Math.max(S.min, S.max) + "px";
+  setLines(quoteEl, c.text);
+  const a = authorText(c);
+  authorEl.hidden = !a;
+  setLines(authorEl, a);
+  target.style.fontSize = keep;
+}
+
+/* =========================================================
+   動き
+   ========================================================= */
+window.running = false;
+let t = 0, total = 0, cycles = 0;
+let W = 0, H = 0, cx = 0, cy = 0, vx = 1, vy = 0, nextTurn = 0, dirIndex = -1;
+
+function measureStage(){
+  W = stage.clientWidth; H = stage.clientHeight;
+  target.style.maxWidth = Math.round(W * 0.86) + "px";
+  relayout();
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+/* 🔴 画面全体を回らせる（2026-09-26 宮崎さん「決まった方向にしか動き回らない気がする」）。
+   ランダムに向きを変えて壁で跳ね返すだけだと、同じ斜めの線を往復しやすく、
+   大きい文字は横に動ける幅が狭いので上下ばかりに見える。
+   → 動ける範囲を3×3に区切って滞在時間を数え、〈あまり行っていない区画〉を目的地にして向かう。
+     8方向のときは、目的地への向きをいちばん近い45°に丸める */
+const visits = new Array(9).fill(0);
+let tx = 0, ty = 0;
+function bounds(){
+  const hw = Math.min(target.offsetWidth / 2, W / 2), hh = Math.min(target.offsetHeight / 2, H / 2);
+  return { x0:hw, x1:W - hw, y0:hh, y1:H - hh };
+}
+function cellOf(x, y, b){
+  const fx = b.x1 > b.x0 ? (x - b.x0) / (b.x1 - b.x0) : .5, fy = b.y1 > b.y0 ? (y - b.y0) / (b.y1 - b.y0) : .5;
+  return Math.min(2, Math.max(0, Math.floor(fx * 3))) + 3 * Math.min(2, Math.max(0, Math.floor(fy * 3)));
+}
+const dirUse = new Array(8).fill(0);
+function newDirection(){
+  const b = bounds();
+  const N = S.dir === "8" ? 8 : 16;
+  const vmax = Math.max(1e-6, ...visits), umax = Math.max(1e-6, ...dirUse);
+  let best = null, far = null;
+  for(let k = 0; k < N; k++){
+    const ang = S.dir === "8" ? k * Math.PI / 4 : (k + rand(-.5, .5)) * 2 * Math.PI / N;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    // この向きに、壁までどこまで行けるか
+    let dmax = Infinity;
+    if(dx > 1e-6) dmax = Math.min(dmax, (b.x1 - cx) / dx);
+    if(dx < -1e-6) dmax = Math.min(dmax, (b.x0 - cx) / dx);
+    if(dy > 1e-6) dmax = Math.min(dmax, (b.y1 - cy) / dy);
+    if(dy < -1e-6) dmax = Math.min(dmax, (b.y0 - cy) / dy);
+    if(!isFinite(dmax)) dmax = 0;
+    const bin = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+    const cand = { ang, dx, dy, bin, dist: dmax * rand(.55, 1) };
+    if(!far || dmax > far.dmax) far = { ...cand, dist: dmax, dmax };
+    if(dmax < 30 || (S.dir === "8" && bin === dirIndex)) continue;
+    const ex = cx + dx * cand.dist, ey = cy + dy * cand.dist;
+    // 低いほど選ばれる：着く場所にあまり行っていない＋最近その向きを使っていない
+    cand.score = visits[cellOf(ex, ey, b)] / vmax + 0.8 * dirUse[bin] / umax + rand(0, .35);
+    if(!best || cand.score < best.score) best = cand;
+  }
+  const c = best || far;             // どこにも30px動けないとき（隅に詰まったとき）は、いちばん開いている向き
+  if(!c) return;
+  for(let i = 0; i < 8; i++) dirUse[i] *= 0.9;   // 古い向きは少しずつ忘れる
+  dirUse[c.bin] += 1;
+  dirIndex = c.bin;
+  vx = c.dx; vy = c.dy;
+  tx = cx + c.dx * c.dist; ty = cy + c.dy * c.dist;
+  // 行き先に着くまでは向きを変えない（途中で選び直すと、端まで届かず真ん中に寄る）
+  const travel = c.dist / Math.max(1, S.speed);
+  nextTurn = total + Math.max(travel, rand(S.turn * 0.5, S.turn * 1.5));
+}
+const ease = x => (1 - Math.cos(Math.PI * x)) / 2;
+
+/* 1周期の中の位置から、大きさ（0〜1。1＝最大）と局面を出す */
+function phaseLevel(){
+  const smooth = S.ret === "smooth";
+  const M = smooth ? 0 : 0.6;           // 一瞬で戻したあと、最大で見せる時間
+  const D = S.shrink, Hd = S.hold, R = smooth ? S.shrink : 0;
+  const len = M + D + Hd + R;
+  while(t >= len){ t -= len; cycles++; onCycle(); }
+  if(t < M) return ["max", 1];
+  if(t < M + D) return ["shrink", 1 - ease((t - M) / D)];
+  if(t < M + D + Hd) return ["hold", 0];
+  return ["grow", ease((t - M - D - Hd) / R)];
+}
+function onCycle(){
+  nextItem();
+  speakText(window.cur.text, window.cur.lang);
+}
+
+let last = performance.now(), hudTick = 0;
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if(window.running) progTick(dt);
+  // プログラムの案内中（目を隠す準備・区切り）は、言葉を止めておく
+  window.active = window.running && (!prog.on || prog.stage === "run");
+  if(window.active){ t += dt; total += dt; }
+  target.style.opacity = prog.on && prog.stage !== "run" ? ".12" : "";   // 案内中はカードに目を向ける
+
+  const min = Math.min(S.min, S.max), max = Math.max(S.min, S.max);
+  const [phase, k] = phaseLevel();
+  sweepUpdate(phase, k);
+  const size = min * Math.pow(max / min, k);   // 指数で補間＝小さい側の変化が速すぎない
+  target.style.fontSize = size.toFixed(2) + "px";
+  // 大きくなるほど薄く（宮崎さん指示）：最大サイズでいちばん薄く、最小サイズで濃さ100%。
+  // 大きいときは薄さ、小さいときは細かさで、いつも見分けにくい状態を保つ。
+  // 文字の不透明度を下げると、背景との明るさの差（コントラスト）が同じ割合で下がる
+  quoteEl.style.opacity = S.fade ? (S.minContrast / 100 + (1 - S.minContrast / 100) * (1 - k)).toFixed(3) : "";
+
+  const w = target.offsetWidth, h = target.offsetHeight, hw = w / 2, hh = h / 2;
+  if(S.motion === "move"){
+    if(window.active){
+      const near = Math.hypot(tx - cx, ty - cy) < Math.max(24, S.speed * 0.15);
+      if(total >= nextTurn || near) newDirection();
+      cx += vx * S.speed * dt; cy += vy * S.speed * dt;
+      const b = bounds(), c = cellOf(cx, cy, b);
+      for(let i = 0; i < 9; i++) visits[i] *= 0.9995;     // 古い滞在は少しずつ忘れる
+      visits[c] += dt;
+    }
+    // 壁に当たったら、跳ね返すのではなく次の目的地を選び直す（同じ線の往復を避ける）
+    let hit = false;
+    if(w >= W) cx = W / 2;
+    else if(cx - hw < 0){ cx = hw; hit = vx < 0; }
+    else if(cx + hw > W){ cx = W - hw; hit = vx > 0; }
+    if(h >= H) cy = H / 2;
+    else if(cy - hh < 0){ cy = hh; hit = hit || vy < 0; }
+    else if(cy + hh > H){ cy = H - hh; hit = hit || vy > 0; }
+    if(hit && window.active) newDirection();
+  }else{
+    cx = W / 2; cy = H / 2;
+  }
+  target.style.transform = "translate(" + (cx - hw).toFixed(1) + "px," + (cy - hh).toFixed(1) + "px)";
+
+  if(now - hudTick > 100){
+    hudTick = now;
+    $("hudSize").textContent = size.toFixed(1);
+    $("hudMin").textContent = min;
+    $("hudCycles").textContent = cycles;
+    const s = Math.floor(total);
+    $("hudTime").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   Wake Lock（動いている間は画面を暗くしない）
+   ========================================================= */
+window.wakeLock = null;
+async function requestWakeLock(){
+  try{ if("wakeLock" in navigator) window.wakeLock = await navigator.wakeLock.request("screen"); }catch(e){ window.wakeLock = null; }
+}
+function releaseWakeLock(){
+  try{ if(window.wakeLock){ window.wakeLock.release(); window.wakeLock = null; } }catch(e){}
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState !== "visible") sweepSilence();   // 裏に回ると描画が止まり、音だけ鳴り続けるため
+  if(document.visibilityState === "visible" && window.running) requestWakeLock();
+});
+
+/* =========================================================
+   片目プログラム（両目1分 → 右目1分 → 左目1分 → 両目1分）
+   各段の前に「どちらの目を隠すか」を画面と声で出し、準備の時間を置いてから始める。
+   段が終わったら「そこまで」を出す。案内のあいだは言葉を止めておく。
+   声は ElevenLabs（リョウ・eleven_v3）で作った assets/voice/*.mp3（tools/make_voice.py）
+   ========================================================= */
+// 🔴 順番は固定（宮崎さん「順番メニューはいらない。必ず俺が言った順番で」）
+const PROGS = { std:["both", "right", "left", "both"] };
+const EYE = {
+  both:  { title:"両目で見る",  sub:"",                          L:"open",  R:"open"  },
+  right: { title:"右目で見る",  sub:"左目を手で隠してください",   L:"cover", R:"open"  },
+  left:  { title:"左目で見る",  sub:"右目を手で隠してください",   L:"open",  R:"cover" }
+};
+const VOICE_SEC = { intro:2.4, both:1.8, right:3.7, left:4.2, endcover:2.4, end:1.5, finish:3.3 };
+window.prog = { on:false, idx:0, stage:"", left:0 };
+const prog = window.prog;
+
+/* 声：1つの <audio> を使い回す（iOS はユーザー操作の外で新しく作った要素を鳴らさない） */
+window.voiceEl = null;
+function voiceUnlock(){
+  try{
+    if(!window.voiceEl){ window.voiceEl = new Audio(); window.voiceEl.preload = "auto"; }
+    const v = window.voiceEl;
+    v.src = "assets/voice/end.mp3"; v.muted = true;
+    const p = v.play(); if(p) p.then(() => { v.pause(); v.muted = false; }).catch(() => { v.muted = false; });
+    v.addEventListener("play", bgmSetGain); v.addEventListener("ended", bgmSetGain);
+  }catch(e){}
+}
+function playVoice(id){
+  if(window.muted || !window.voiceEl) return;
+  try{
+    stopSpeak();
+    const v = window.voiceEl; v.muted = false; v.src = "assets/voice/" + id + ".mp3"; v.currentTime = 0;
+    const p = v.play(); if(p) p.catch(() => showLockbar());
+  }catch(e){ showLockbar(); }
+}
+function voicePlaying(){ const v = window.voiceEl; return !!(v && !v.paused && !v.ended); }
+
+function progShow(kind, phase){
+  const card = $("progCard"), list = PROGS.std;
+  card.hidden = false;
+  $("pcClose").hidden = kind !== "finish";
+  $("pcEyes").hidden = kind === "finish" || kind === "intro";
+  $("pcStep").textContent = (kind === "prep" || kind === "post") ? (prog.idx + 1) + " / " + list.length : "";
+  if(kind === "intro"){ $("pcTitle").textContent = "片目プログラム"; $("pcSub").textContent = list.map(x => EYE[x].title.replace("で見る", "")).join(" → ") + "（各" + outputs.phaseSec(S.phaseSec) + "）"; }
+  if(kind === "prep"){
+    const e = EYE[phase];
+    $("pcTitle").textContent = e.title; $("pcSub").textContent = e.sub;
+    for(const side of ["L", "R"]){
+      $("eye" + side).className = "eye " + e[side];
+      $("eye" + side + "s").textContent = e[side] === "open" ? "見る" : "隠す";
+    }
+  }
+  if(kind === "post"){ $("pcTitle").textContent = "そこまで"; $("pcSub").textContent = phase === "both" ? "" : "手をおろしてください"; }
+  if(kind === "finish"){ $("pcTitle").textContent = "おつかれさまでした"; $("pcSub").textContent = "片目プログラムはこれで終わりです"; }
+}
+function progHide(){ $("progCard").hidden = true; $("pcCount").textContent = ""; }
+function progReset(){
+  prog.on = false; prog.stage = ""; prog.idx = 0;
+  progHide(); $("hudProg").hidden = true;
+  syncModeUI();
+}
+function progStart(){
+  prog.on = true; prog.idx = 0; prog.stage = "intro"; prog.left = 3;
+  total = 0; cycles = 0;
+  progShow("intro"); playVoice("intro");
+}
+function progEnter(stage){
+  const list = PROGS.std, phase = list[prog.idx];
+  prog.stage = stage;
+  if(stage === "prep"){
+    prog.left = VOICE_SEC[phase] + S.prepSec;
+    progShow("prep", phase); playVoice(phase);
+  }else if(stage === "run"){
+    prog.left = S.phaseSec; t = 0;            // 毎回、最大サイズから始める
+    progHide(); newDirection();
+    if(S.change) pickNew();
+  }else if(stage === "post"){
+    prog.left = 3;
+    progShow("post", phase); playVoice(phase === "both" ? "end" : "endcover");
+  }else if(stage === "finish"){
+    progShow("finish"); playVoice("finish");
+    prog.on = false;
+    setRunning(false);
+  }
+}
+function progTick(dt){
+  if(!prog.on) return;
+  prog.left -= dt;
+  const list = PROGS.std;
+  if(prog.stage === "prep") $("pcCount").textContent = Math.max(1, Math.ceil(prog.left));
+  else $("pcCount").textContent = "";
+  if(prog.stage !== "run") $("hudProg").hidden = true;
+  if(prog.stage === "run"){
+    const e = EYE[list[prog.idx]], s = Math.max(0, Math.ceil(prog.left));
+    $("hudProg").hidden = false;
+    $("hudProg").innerHTML = "<b>" + e.title.replace("で見る", "") + "</b> 残り " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + "（" + (prog.idx + 1) + "/" + list.length + "）";
+  }
+  if(prog.left > 0) return;
+  if(prog.stage === "intro") progEnter("prep");
+  else if(prog.stage === "prep") progEnter("run");
+  else if(prog.stage === "run") progEnter("post");
+  else if(prog.stage === "post"){
+    prog.idx++;
+    if(prog.idx >= list.length){ $("hudProg").hidden = true; progEnter("finish"); }
+    else progEnter("prep");
+  }
+}
+function syncModeUI(){
+  const on = S.mode === "program";
+  $("modeBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  $("playLabel").textContent = window.running ? "一時停止" : (prog.on ? "再開" : (on ? "プログラム開始" : (total > 0 ? "再開" : "スタート")));
+}
+
+/* =========================================================
+   操作
+   ========================================================= */
+function setRunning(on){
+  window.running = on;
+  if(on && S.mode === "program" && !prog.on){ progStart(); }
+  syncModeUI();
+  if(on){
+    requestWakeLock();
+    if(total === 0 && !prog.on) speakText(window.cur.text, window.cur.lang);
+  }else{
+    releaseWakeLock(); stopSpeak(); sweepSilence();
+    try{ if(window.voiceEl && prog.on) window.voiceEl.pause(); }catch(e){}
+  }
+  bgmSync();
+  poke();
+}
+$("playBtn").addEventListener("click", () => setRunning(!window.running));
+$("modeBtn").addEventListener("click", () => {
+  S.mode = S.mode === "program" ? "free" : "program"; save();
+  if(window.running) setRunning(false);
+  progReset(); syncForm();
+});
+$("pcClose").addEventListener("click", () => { progReset(); total = 0; cycles = 0; syncModeUI(); });
+$("nextBtn").addEventListener("click", () => {
+  pickNew(); t = 0;
+  if(window.running) speakText(window.cur.text, window.cur.lang);
+  poke();
+});
+$("fsBtn").addEventListener("click", () => {
+  try{
+    if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }catch(e){}
+});
+
+/* 動いている間、操作が無ければボタンを隠す */
+let idleTimer;
+function poke(){
+  document.body.classList.remove("idle");
+  clearTimeout(idleTimer);
+  if(window.running && !side.classList.contains("open")) idleTimer = setTimeout(() => document.body.classList.add("idle"), 2500);
+}
+["pointermove", "pointerdown"].forEach(ev => document.addEventListener(ev, poke));
+
+document.addEventListener("keydown", e => {
+  if(!$("splash").classList.contains("hide")) return;
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k === " " && e.target.closest("button,input,label")) return;   // ボタンの上では Space をそちらに任せる
+  if(side.classList.contains("open") && k !== "m") return;
+  if(k === " "){ e.preventDefault(); setRunning(!window.running); }
+  else if(k === "n") $("nextBtn").click();
+  else if(k === "m"){ side.classList.contains("open") ? closeMenu() : openMenu(); }
+  else if(k === "f") $("fsBtn").click();
+  else return;
+  poke();
+});
+
+/* =========================================================
+   サイドメニュー（フォーカストラップ＋ESC）
+   ========================================================= */
+const side = $("side"), overlay = $("overlay");
+window.lastFocus = null;
+function openMenu(){
+  window.lastFocus = document.activeElement;
+  side.classList.add("open"); overlay.classList.add("open");
+  side.setAttribute("aria-hidden", "false");
+  $("closeMenu").focus();
+  document.addEventListener("keydown", menuKeydown);
+  poke();
+}
+function closeMenu(){
+  side.classList.remove("open"); overlay.classList.remove("open");
+  side.setAttribute("aria-hidden", "true");
+  document.removeEventListener("keydown", menuKeydown);
+  if(window.lastFocus && window.lastFocus.focus) window.lastFocus.focus();
+  poke();
+}
+function menuKeydown(e){
+  if(e.key === "Escape"){ closeMenu(); return; }
+  if(e.key === "Tab"){
+    const f = side.querySelectorAll("button, a[href], input:not([disabled])");
+    if(!f.length) return;
+    const first = f[0], lastEl = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); lastEl.focus(); }
+    else if(!e.shiftKey && document.activeElement === lastEl){ e.preventDefault(); first.focus(); }
+  }
+}
+$("menuBtn").addEventListener("click", openMenu);
+$("closeMenu").addEventListener("click", closeMenu);
+overlay.addEventListener("click", closeMenu);
+
+/* =========================================================
+   設定フォーム
+   ========================================================= */
+const outputs = {
+  min:v => v + " px", max:v => v + " px", shrink:v => v + " 秒",
+  hold:v => v + " 秒", speed:v => v + " px/秒", turn:v => "約 " + v + " 秒",
+  minContrast:v => v + " %",
+  phaseSec:v => v % 60 ? (v >= 60 ? Math.floor(v / 60) + "分" : "") + (v % 60) + "秒" : (v / 60) + "分",
+  prepSec:v => v + " 秒"
+};
+function catRender(){
+  const box = $("catChips"); box.innerHTML = "";
+  const make = (id, label, on) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip cat"; b.textContent = label;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", () => {
+      if(id === "") S.cats = [];
+      else S.cats = S.cats.includes(id) ? S.cats.filter(x => x !== id) : [...S.cats, id];
+      save(); catRender(); pickNew(); t = 0;
+    });
+    box.appendChild(b);
+  };
+  make("", "すべて", !S.cats.length);
+  CATEGORIES.forEach(c => {
+    const n = (S.lang === "mix" ? [...QUOTES.ja, ...QUOTES.en] : QUOTES[S.lang]).filter(q => q.c === c.id).length;
+    make(c.id, c.label + " " + n, S.cats.includes(c.id));
+  });
+}
+function syncForm(){
+  for(const k of Object.keys(outputs)){ $(k).value = S[k]; $(k + "Out").textContent = outputs[k](S[k]); }
+  for(const name of ["mode", "lang", "ret", "motion", "dir", "font", "stageColor"]){
+    const el = document.querySelector('input[name="' + name + '"][value="' + S[name] + '"]');
+    if(el) el.checked = true;
+  }
+  for(const id of ["meaning", "change", "showAuthor", "speak", "sweep", "fade"]) $(id).checked = S[id];
+  $("minContrast").disabled = !S.fade;
+  $("sweepVol").value = S.sweepVol; $("sweepVolOut").textContent = S.sweepVol;
+  $("sweepVol").disabled = !S.sweep;
+  $("bgmVol").value = S.bgmVol; $("bgmVolOut").textContent = S.bgmVol;
+  document.querySelectorAll("#minChips .chip").forEach(c => c.setAttribute("aria-pressed", String(+c.dataset.v === S.min)));
+  const moving = S.motion === "move";
+  ["speed", "turn"].forEach(id => $(id).disabled = !moving);
+  document.querySelectorAll('input[name="dir"]').forEach(el => el.disabled = !moving);
+  $("meaning").disabled = S.lang === "ja";
+  $("meaningRow").classList.toggle("disabled", S.lang === "ja");
+  target.classList.toggle("mincho", S.font === "mincho");
+  if(typeof syncModeUI === "function" && window.prog) syncModeUI();
+  stage.dataset.stage = S.stageColor;
+  applyMuteUI();
+}
+
+$("form").addEventListener("input", e => {
+  const el = e.target;
+  let needLayout = false;
+  if(el.id === "soundOn"){ setMuted(!el.checked); return; }
+  if(el.id === "sweepVol"){ S.sweepVol = +el.value; $("sweepVolOut").textContent = S.sweepVol; save(); return; }
+  if(el.id === "bgmVol"){ S.bgmVol = +el.value; $("bgmVolOut").textContent = S.bgmVol; save(); bgmSetGain(); return; }
+  if(el.type === "range"){
+    S[el.id] = +el.value;
+    if(el.id === "min" && S.min > S.max - 4) S.max = Math.min(200, S.min + 4);
+    if(el.id === "max" && S.max < S.min + 4) S.min = Math.max(2, S.max - 4);
+    needLayout = el.id === "max" || el.id === "min";
+  }else if(el.type === "radio"){
+    S[el.name] = el.value;
+    if(el.name === "lang"){ pickNew(); t = 0; catRender(); }
+    if(el.name === "mode") progReset();
+    if(el.name === "dir") newDirection();
+    needLayout = el.name === "font";
+  }else if(el.type === "checkbox"){
+    S[el.id] = el.checked;
+    if(el.id === "showAuthor") needLayout = true;
+    if(el.id === "speak" && !el.checked) stopSpeak();
+  }
+  syncForm(); save();
+  if(needLayout) relayout();
+});
+$("form").addEventListener("submit", e => e.preventDefault());
+$("minChips").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if(!c) return;
+  S.min = +c.dataset.v;
+  if(S.min > S.max - 4) S.max = S.min + 4;
+  syncForm(); save(); relayout();
+});
+
+/* =========================================================
+   スプラッシュ：タップで開始（このタップで音を有効にする）
+   ========================================================= */
+$("muteToggle").addEventListener("click", e => { e.stopPropagation(); setMuted(!window.muted); });
+/* スプラッシュの「なぜ効くの？」：本体へ進んで、メニューの説明を開く */
+$("whyOpen").addEventListener("click", () => {
+  $("tapStart").click();
+  $("why").open = true; openMenu();
+});
+$("tapStart").addEventListener("click", () => {
+  unlockAudio();
+  voiceUnlock();
+  $("splash").classList.add("hide");
+  $("splash").setAttribute("aria-hidden", "true");
+  $("playBtn").focus();
+});
+
+/* =========================================================
+   起動
+   ========================================================= */
+syncForm();
+catRender();
+bgmRender();
+new ResizeObserver(measureStage).observe(stage);
+pickNew();
+measureStage(); cx = W / 2; cy = H / 2;
+newDirection();
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(relayout).catch(() => {});
+requestAnimationFrame(frame);
+
+/* =========================================================
+   Service Worker 登録 ＋ controllerchange で自動リロード
+   （初回の登録では再読み込みしない＝開いた直後に画面が飛ばない）
+   ========================================================= */
+if("serviceWorker" in navigator){
+  const hadController = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if(refreshing || !hadController) return; refreshing = true; window.location.reload();
+  });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(err => console.warn("[SW] register failed", err));
+  });
+}
+</script>
+</body>
+</html>
