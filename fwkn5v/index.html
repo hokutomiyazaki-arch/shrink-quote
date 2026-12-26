@@ -47,16 +47,15 @@
     var code = read('fnt_gate_code'), id = ++sequence;
     if (!code) { panel('no_code', manual); return; }
     if (!fresh()) panel('checking');
-    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer;
-    var timeout = new Promise(function (_, reject) { timer = setTimeout(function () { if (controller) controller.abort(); reject(new Error('timeout')); }, 8000); });
-    var options = {cache:'no-store', credentials:'omit'}; if (controller) options.signal = controller.signal;
-    Promise.race([fetch(CHECK + '?c=' + encodeURIComponent(code) + '&app=' + encodeURIComponent(APP), options).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }), timeout]).then(function (data) {
+    // 🔴 タイムアウトで「電波のある所で」を出したあとでも、遅れて届いた答えは使う（アプリの起動時のアラートで待たされることがある）
+    var timer = setTimeout(function () { if (id === sequence && !fresh()) panel('offline'); }, 8000);
+    fetch(CHECK + '?c=' + encodeURIComponent(code) + '&app=' + encodeURIComponent(APP), {cache:'no-store', credentials:'omit'}).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).then(function (data) {
+      clearTimeout(timer);
       if (id !== sequence) return;
       if (data.ok === true) { write('fnt_gate_ok_at', String(Date.now())); show(); }
       else if (data.ok === false) { write('fnt_gate_code', ''); write('fnt_gate_ok_at', ''); panel(data.reason === 'not_member' ? 'revoked' : 'no_code', manual && data.reason !== 'not_member'); }
       else throw new Error('response');
-    }).catch(function () { if (id === sequence && !fresh()) panel('offline'); }).then(function () { clearTimeout(timer); });
+    }).catch(function () { clearTimeout(timer); if (id === sequence && !fresh()) panel('offline'); });
   }
   var hash = location.hash.slice(1).split('&');
   var kept = [], found = '';
